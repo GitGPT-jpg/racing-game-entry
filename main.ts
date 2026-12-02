@@ -4,7 +4,7 @@
 // writes /output/dossier.json with buildDossier from vendor/makefun-game.ts.
 // Writes only to $MAKEFUN_OUTPUT_DIR (default /output), never into the repo.
 
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
@@ -19,9 +19,13 @@ function copyTree(name) {
 }
 
 // Start from an empty output directory so a stale file from an earlier run
-// can never leak into the entry or break the byte-for-byte rerun.
-rmSync(outputDir, { recursive: true, force: true });
+// can never leak into the entry or break the byte-for-byte rerun. Clear only
+// the contents, never the directory itself: in the grader /output is a mount
+// point and removing it fails with exit code 1.
 mkdirSync(outputDir, { recursive: true });
+for (const entry of readdirSync(outputDir)) {
+  rmSync(join(outputDir, entry), { recursive: true, force: true });
+}
 copyTree('game');
 copyTree('screenshots');
 
